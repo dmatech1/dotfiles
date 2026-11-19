@@ -96,6 +96,54 @@ sudo raspi-config nonint do_boot_behaviour B1
 sudo ...
 ```
 
+## Raspberry Pi Zero 2 W
+
+At the moment, I'm having some issues connecting to a WPA2/WPA3 network with the Raspberry Pi Zero 2 W.  My temporary [workaround](https://github.com/raspberrypi/linux/issues/7634#issuecomment-5742594834) is to place the following line in both `/etc/modprobe.d/rpi-brcmfmac.conf` and `/usr/lib/modprobe.d/rpi-brcmfmac.conf`:
+
+```
+options brcmfmac roamoff=1 feature_disable=0x2282000
+```
+
+For reference, here are the features (defined in [features.h](https://github.com/torvalds/linux/blob/master/drivers/net/wireless/broadcom/brcm80211/brcmfmac/feature.h)):
+
+| Bitmask    | Code                     | Description |
+|        --: | :--                      | :-- |
+| 0x00000001 | MBSS                     | Multiple BSSID support (eg. guest network in AP mode). |
+| 0x00000002 | MCHAN                    | Multi-channel for concurrent P2P. |
+| 0x00000004 | PNO                      | Preferred network offload. |
+| 0x00000008 | WOWL                     | Wake-On-WLAN. |
+| 0x00000010 | P2P                      | Peer-to-peer |
+| 0x00000020 | RSDB                     | Real Simultaneous Dual Band |
+| 0x00000040 | TDLS                     | Tunneled Direct Link Setup |
+| 0x00000080 | SCAN_RANDOM_MAC          | Random MAC during (net detect) scheduled scan. |
+| 0x00000100 | WOWL_ND                  | WOWL net detect (PNO) |
+| 0x00000200 | WOWL_GTK                 | (WOWL) GTK rekeying offload |
+| 0x00000400 | WOWL_ARP_ND              | ARP and Neighbor Discovery offload support during WOWL. |
+| 0x00000800 | MFP                      | 802.11w Management Frame Protection. |
+| 0x00001000 | GSCAN                    | Enhanced scan offload feature. |
+| 0x00002000 | FWSUP                    | Firmware supplicant. |
+| 0x00004000 | MONITOR                  | Firmware can pass monitor packets to host. |
+| 0x00008000 | MONITOR_FLAG             | Firmware flags monitor packets. |
+| 0x00010000 | MONITOR_FMT_RADIOTAP     | Firmware provides monitor packets with radiotap header |
+| 0x00020000 | MONITOR_FMT_HW_RX_HDR    | Firmware provides monitor packets with hw/ucode header |
+| 0x00040000 | DOT11H                   | Firmware supports 802.11h |
+| 0x00080000 | SAE                      | Simultaneous authentication of equals |
+| 0x00100000 | FWAUTH                   | Firmware authenticator |
+| 0x00200000 | DUMP_OBSS                | Firmware has capable to dump obss info to support ACS |
+| 0x00400000 | SCAN_V2                  | Version 2 scan params |
+| 0x00800000 | PMKID_V2                 |  |
+| 0x01000000 | PMKID_V3                 |  |
+| 0x02000000 | SAE_EXT                  | SAE authentication handled by user-space supplicant |
+| 0x04000000 | FBT                      |  |
+| 0x08000000 | OKC                      |  |
+
+**Sources:**
+* [Zero 2 W loses Wi-Fi on WPA2/WPA3 transition AP after wpasupplicant 2:2.10-24+rpt1: SAE now advertised, rpi-brcmfmac.conf misses SAE_EXT (bit 25) · Issue #7634 · raspberrypi/linux](https://github.com/raspberrypi/linux/issues/7634)
+* [brcmfmac fails to connect to WPA2/WPA3 mixed-mode AP · Issue #4976 · raspberrypi/linux](https://github.com/raspberrypi/linux/issues/4976)
+* [WPA3 broken on Pi 3 with 6.6 (and works with 6.1) · Issue #6130 · raspberrypi/linux](https://github.com/raspberrypi/linux/issues/6130)
+* [WPA3 SAE is not supported on Pi 400 (BCM43456) · Issue #7610 · raspberrypi/linux](https://github.com/raspberrypi/linux/issues/7610)
+* [wifi: brcmfmac: firmware crash when using WPA3/SAE · Issue #7528 · raspberrypi/linux](https://github.com/raspberrypi/linux/issues/7528)
+
 ## Raspberry Pi 4
 
 This device has enough memory to use X without issues.  But I still disable CUPS because I don't need it.
