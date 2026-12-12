@@ -6,20 +6,29 @@ for ARG in $@
 do
     if [[ "$ARG" =~ ^(https://github.com/)?([-a-zA-Z0-9_.]+)/([-a-zA-Z0-9_.]+)/? ]]
     then
-        USER_DIR=~/mirrors/github.com/${BASH_REMATCH[2]}
-        mkdir -p ${USER_DIR}
-        pushd ${USER_DIR}
-        git clone --mirror ${ARG}
+        if TEMP_DIR=$(mktemp -d)
+        then
+            pushd "${TEMP_DIR}"
+            if git clone --mirror "${ARG}"
+            then
+                if [ -d "${BASH_REMATCH[3]}.git" ]
+                then
+                    cd "${BASH_REMATCH[3]}.git"
+                    gh api "https://api.github.com/repos/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}" > github.json
+                    gh api --paginate --slurp "https://api.github.com/repos/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}/issues" > issues.json
+                    gh api --paginate --slurp "https://api.github.com/repos/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}/pulls" > pulls.json
 
-        if [ -d "${BASH_REMATCH[3]}.git" ]
-        then
-            cd "${BASH_REMATCH[3]}.git"
-            gh api "https://api.github.com/repos/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}" > github.json
-        elif [ -d "${BASH_REMATCH[3]}" ]
-        then
-            cd "${BASH_REMATCH[3]}"
-            gh api "https://api.github.com/repos/${BASH_REMATCH[2]}/${BASH_REMATCH[3]}" > github.json
+                    # Now save the whole thing to a ZIP file.
+                    USER_DIR=~/mirrors/github.com/${BASH_REMATCH[2]}
+                    ZIP_FILE="${USER_DIR}/${BASH_REMATCH[3]}.git.$(date +%s).zip"
+                    mkdir -p ${USER_DIR}
+                    echo "Saving to '${ZIP_FILE}'..."
+                    zip -qr "${ZIP_FILE}" .
+                fi
+            fi
+            popd
+            # I hope this never ends badly.
+            rm -rf "${TEMP_DIR}"
         fi
-        popd
     fi
 done
